@@ -61,10 +61,25 @@ LegendDisplay::LegendDisplay(wxWindow *parent, wxWindowID id)
   x_list_view_->InsertColumn(1, "Value",wxLIST_FORMAT_RIGHT, 75);
   x_list_view_->InsertColumn(2, "Unit",wxLIST_FORMAT_LEFT, 75);
 
+  x_zero_ctrl_ = new wxCheckBox(this, wxID_ANY,
+  L"Include Zero in X Axis");
+  x_zero_ctrl_->Enable(false);
+
+  y_zero_ctrl_ = new wxCheckBox(this, wxID_ANY,
+    L"Include Zero in Y Axis");
+  y_zero_ctrl_->Enable(false);
+
   auto* sizer = new wxBoxSizer(wxVERTICAL);
   sizer->Add(y_list_view_, 1, wxGROW);
   sizer->Add(x_list_view_, 0, wxEXPAND);
+  sizer->Add(x_zero_ctrl_, 0, wxALL | wxEXPAND, 5);
+  sizer->Add(y_zero_ctrl_, 0, wxALL | wxEXPAND, 5);
   SetSizerAndFit(sizer);
+
+  x_zero_ctrl_->Bind(wxEVT_CHECKBOX, &LegendDisplay::OnXZero,
+    this);
+  y_zero_ctrl_->Bind(wxEVT_CHECKBOX, &LegendDisplay::OnYZero,
+    this);
 }
 
 void LegendDisplay::SetProject(Project* project) {
@@ -86,6 +101,21 @@ void LegendDisplay::SetProject(Project* project) {
 void LegendDisplay::Redraw() {
   RedrawY();
   RedrawX();
+  if (project_ == nullptr) {
+    x_zero_ctrl_->Enable(false);
+    y_zero_ctrl_->Enable(false);
+  } else {
+    x_zero_ctrl_->Enable(true);
+    if (x_zero_ctrl_->GetValue() != project_->GetIncludeZeroX()) {
+      x_zero_ctrl_->SetValue(project_->GetIncludeZeroX());
+    }
+
+    y_zero_ctrl_->Enable(true);
+    if (y_zero_ctrl_->GetValue() != project_->GetIncludeZeroY()) {
+      y_zero_ctrl_->SetValue(project_->GetIncludeZeroY());
+    }
+  }
+
   Refresh();
 }
 
@@ -139,7 +169,7 @@ void LegendDisplay::RedrawY() const {
   }
 
   for ( const std::string& selname : selected_list) {
-    if (const long find = project_->GetSignal(selname); find >= 0) {
+    if (const long find = project_->GetSignalByName(selname, ""); find >= 0) {
       y_list_view_->Select(find);
       y_list_view_->EnsureVisible(find);
     }
@@ -165,27 +195,18 @@ void LegendDisplay::RedrawX() const {
   }
 
   const double x_value = project_->GetMasterReference();
-  const Signal* master_signal = nullptr;
-
-  const auto& signal_list = project_->GetSignals();
-  for (const Signal& signal : signal_list) {
-    if (!signal.IsActive()) {
-      continue;
-    }
-    if (master_signal == nullptr) {
-      master_signal = &signal;
-    }
-
+  std::string master_name = project_->GetMasterName();
+  if (master_name.empty()) {
+    master_name = "Sample";
   }
-  if (master_signal != nullptr) {
-    const int precision = master_signal->GetMasterPrecision();
-    const long item = x_list_view_->InsertItem(0,
-      wxString::FromUTF8(master_signal->GetMasterName()), 0);
-    x_list_view_->SetItem(item, 1,
-      wxString::FromDouble(x_value, precision));
-    x_list_view_->SetItem(item, 2,
-      wxString::FromUTF8(master_signal->GetMasterUnit()));
-  }
+  const std::string master_unit = project_->GetMasterUnit();
+  const int master_precision = project_->GetMasterPrecision();
+  const long item = x_list_view_->InsertItem(0,
+    wxString::FromUTF8(master_name), 0);
+  x_list_view_->SetItem(item, 1,
+    wxString::FromDouble(x_value, master_precision));
+  x_list_view_->SetItem(item, 2,wxString::FromUTF8(master_unit));
+
 
   if (select_x) {
     x_list_view_->Select(0);
@@ -201,20 +222,22 @@ void LegendDisplay::OnProjectChanged(wxCommandEvent& event) {
 // ReSharper disable once CppMemberFunctionMayBeConst
 void LegendDisplay::OnMasterChanged(wxCommandEvent& event) {
   event.Skip();
-  if (project_ == nullptr) {
+  if (project_ == nullptr || x_list_view_ != nullptr) {
     return;
   }
   const Signal* master_signal = nullptr;
   const double x_value = project_->GetMasterReference();
   const auto& signal_list = project_->GetSignals();
-  int line = 0;
+  long item = 0;
   for (const Signal& signal : signal_list) {
     if (!signal.IsActive()) {
       continue;
     }
-    master_signal = &signal;
+    if (master_signal == nullptr) {
+      master_signal =  project_->GetMaster(signal.GetMasterName(),
+                                           signal.GetMasterSource() );
+    }
     const int precision = signal.GetPrecision();
-    const auto item = static_cast<long>(line);
     const SignalValue value = signal.SignalValues().GetValueByMaster(x_value);
     if (!value.IsValid()) {
       y_list_view_->SetItem(item, 1, "*");
@@ -222,14 +245,36 @@ void LegendDisplay::OnMasterChanged(wxCommandEvent& event) {
       y_list_view_->SetItem(item, 1,
         wxString::FromDouble(value.GetValue<double>(), precision));
     }
-    ++line;
+    ++item;
   }
-  if (master_signal != nullptr)
-  {
+  if (master_signal != nullptr) {
     const int precision = master_signal->GetPrecision();
     x_list_view_->SetItem(0, 1,
       wxString::FromDouble(x_value, precision));
+  } else {
+    x_list_view_->SetItem(0, 1,
+      wxString::FromDouble(x_value, 3));
   }
+}
+
+void LegendDisplay::OnXZero(wxCommandEvent& event) {
+  if (project_ == nullptr) {
+    return;
+  }
+  const bool checked = event.IsChecked();
+  project_->SetIncludeZeroX(checked);
+  wxCommandEvent changed(PROJECT_CHANGED);
+  project_->ProcessEventLocally(changed);
+}
+
+void LegendDisplay::OnYZero(wxCommandEvent& event) {
+  if (project_ == nullptr) {
+    return;
+  }
+  const bool checked = event.IsChecked();
+  project_->SetIncludeZeroY(checked);
+  wxCommandEvent changed(PROJECT_CHANGED);
+  project_->ProcessEventLocally(changed);
 }
 
 void LegendDisplay::CreateColorList() {

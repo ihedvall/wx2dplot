@@ -23,11 +23,11 @@ LinePlotWindow::LinePlotWindow(wxWindow *parent, wxWindowID id)
 
   auto* alpha_panel = new wxPanel(main_splitter_);
   alphanumeric_display_ = new AlphaNumericDisplay(alpha_panel);
-  project_display_ = new ProjectDisplay(alpha_panel);
+  // project_display_ = new ProjectDisplay(alpha_panel);
 
   auto* alpha_sizer = new wxBoxSizer(wxHORIZONTAL);
-  alpha_sizer->Add(project_display_, 0 ,
-    wxALL | wxGROW,5);
+  //alpha_sizer->Add(project_display_, 0 ,
+  //  wxALL | wxGROW,5);
   alpha_sizer->Add(alphanumeric_display_, 1 ,
     wxALL | wxGROW,5);
   alpha_panel->SetSizer(alpha_sizer);

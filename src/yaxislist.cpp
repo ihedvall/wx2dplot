@@ -29,7 +29,7 @@ void YAxisList::Init(const Project& project) {
       continue;
     }
     auto& values = signal.SignalValues();
-    if (values.Size() < 2) { // Must have 2 values to plot
+    if (values.GetSize() < 2) { // Must have 2 values to plot
       continue;
     }
     signal_list_.emplace_back(&signal);

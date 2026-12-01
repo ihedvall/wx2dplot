@@ -140,12 +140,12 @@ void MasterDisplay::CalculateMinMax() {
   if (project_ == nullptr) {
     return;
   }
+  master_unit_ = project_->GetMasterUnit();
   std::set<double> sorted_list;
   for (const Signal& signal : project_->GetSignals()) {
     if (!signal.IsActive()) {
       continue;
     }
-    master_unit_ = signal.GetMasterUnit();
     signal.SignalValues().GetMasterList(sorted_list);
   }
   try {

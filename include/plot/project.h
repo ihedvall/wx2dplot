@@ -8,6 +8,9 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <ranges>
+#include <algorithm>
+
 
 #include "wx/event.h"
 #include "plot/signal.h"
@@ -27,6 +30,7 @@ public:
   Project& operator=(const Project& project);
 
   [[nodiscard]] bool IsEmpty() const { return signals_.empty(); }
+  [[nodiscard]] bool IsMaster(const Signal& signal) const;
 
   void SetName(std::string name) { name_ = std::move(name); }
   [[nodiscard]] const std::string& GetName() const { return name_; }
@@ -53,17 +57,22 @@ public:
   [[nodiscard]] std::vector<Signal>& GetSignals() {
     return signals_;
   }
-  void AddSignal(const Signal& signal) {
-    signals_.emplace_back(signal);
-  }
+  void AddSignal(const Signal& signal);
 
-  [[nodiscard]] long GetSignal(const std::string& name) const;
-  [[nodiscard]] Signal* GetSignal(const void* user_object);
-  [[nodiscard]] const Signal* GetSignal(const void* user_object) const;
-  [[nodiscard]] Signal* GetSignal(long index);
-  [[nodiscard]] const Signal* GetSignal(long index) const;
+
+  [[nodiscard]] long GetSignalByName(const std::string& name,
+                                     const std::string& source) const;
+
+  template<typename T>
+  [[nodiscard]] Signal* GetSignalByUserObject(const T* user_object);
+
+  template<typename T>
+  [[nodiscard]] const Signal* GetSignalByUserObject(const T* user_object) const;
+  [[nodiscard]] Signal* GetSignalByRow(long row);
+  [[nodiscard]] const Signal* GetSignalByRow(long row) const;
+
   void SortSignals();
-  void DeleteSignal( std::string name);
+  void DeleteSignal(std::string name, std::string source);
   void ClearSignals() { signals_.clear(); }
 
   void SetMasterReference(double value);
@@ -71,15 +80,48 @@ public:
 
   [[nodiscard]] std::string GetMasterName() const;
   [[nodiscard]] std::string GetMasterUnit() const;
+  [[nodiscard]] int GetMasterPrecision() const;
+  [[nodiscard]] Signal* GetMaster(const std::string& name,
+                                  const std::string& source);
+  [[nodiscard]]const Signal* GetMaster(const std::string& name,
+                                       const std::string& source) const;
+protected:
+  std::vector<Signal> signals_;
 private:
   std::string name_;
   std::string description_;
-  std::vector<Signal> signals_;
+
   uint64_t utc_base_time_ = 0;
   double master_value_ = 0.0;
   bool include_zero_x_ = true;
   bool include_zero_y_ = false;
 };
+
+template< typename T>
+Signal* Project::GetSignalByUserObject(const T* user_object) {
+
+  auto itr = std::ranges::find_if(
+    signals_, [&](const Signal& signal) -> bool {
+    return signal.GetUserObject<T>() == user_object;
+  });
+
+  if (itr == signals_.end()) {
+    return nullptr;
+  }
+  return &(*itr);
+}
+
+template <typename T>
+const Signal* Project::GetSignalByUserObject(const T* user_object) const {
+  const auto itr = std::ranges::find_if(
+    signals_, [&](const auto& signal) -> bool {
+    return signal.GetUserObject() == user_object;
+  });
+  if (itr == signals_.cend()) {
+    return nullptr;
+  }
+  return &(*itr);
+}
 
 } // namespace plot
 

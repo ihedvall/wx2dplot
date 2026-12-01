@@ -4,6 +4,7 @@
  */
 
 // ReSharper disable CppMemberFunctionMayBeConst
+// ReSharper disable CppParameterMayBeConstPtrOrRef
 #include "plot/projectdisplay.h"
 
 #include <wx/stattext.h>

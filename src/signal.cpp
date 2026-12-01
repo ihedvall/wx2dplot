@@ -97,8 +97,8 @@ void Signal::ReadXml(const wxXmlNode& root) {
       unit_ = child_node->GetNodeContent().utf8_string();
     } else if (child_node->GetName() == "MasterName") {
       master_name_ = child_node->GetNodeContent().utf8_string();
-    } else if (child_node->GetName() == "MasterUnit") {
-      master_unit_ = child_node->GetNodeContent().utf8_string();
+    } else if (child_node->GetName() == "MasterSource") {
+      master_source_ = child_node->GetNodeContent().utf8_string();
     } else if (child_node->GetName() == "Min") {
       child_node->GetNodeContent().ToDouble(&min_);
     } else if (child_node->GetName() == "Max") {
@@ -163,11 +163,11 @@ void Signal::SaveXml(wxXmlNode* root) const {
       master_name_);
     signal->AddChild(name_node);
   }
-  if (!master_unit_.empty()) {
-    auto* unit_node = new wxXmlNode(wxXML_ELEMENT_NODE, "MasterUnit");
-    new wxXmlNode(unit_node, wxXML_TEXT_NODE, wxEmptyString,
+  if (!master_source_.empty()) {
+    auto* source_node = new wxXmlNode(wxXML_ELEMENT_NODE, "MasterSource");
+    new wxXmlNode(source_node, wxXML_TEXT_NODE, wxEmptyString,
       wxString::FromUTF8(unit_));
-    signal->AddChild(unit_node);
+    signal->AddChild(source_node);
   }
   if (min_ < max_) {
     {

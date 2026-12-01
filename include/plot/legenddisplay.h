@@ -9,6 +9,7 @@
 #include <wx/listctrl.h>
 #include <wx/vector.h>
 #include <wx/bmpbndl.h>
+#include <wx/checkbox.h>
 
 #include "plot/project.h"
 
@@ -29,7 +30,11 @@ class LegendDisplay : public wxPanel {
   wxVector<wxBitmapBundle> color_list_;
   wxListView* y_list_view_ = nullptr;
   wxListView* x_list_view_ = nullptr;
+  wxCheckBox* x_zero_ctrl_ = nullptr;
+  wxCheckBox* y_zero_ctrl_ = nullptr;
   void CreateColorList();
+  void OnXZero(wxCommandEvent& event);
+  void OnYZero(wxCommandEvent& event);
   wxDECLARE_EVENT_TABLE();
 };
 

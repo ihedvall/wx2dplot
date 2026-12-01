@@ -25,6 +25,9 @@ protected:
   void OnItemUnchecked(wxListEvent& event);
   void OnProjectChanged(wxCommandEvent& event);
   void OnMasterChanged(wxCommandEvent& event);
+  void OnItemRightClick(wxListEvent& event);
+  void OnRemoveSignal(wxCommandEvent& event);
+  void OnRemoveAllSignals(wxCommandEvent& event);
 private:
   Project* project_ = nullptr;
   wxDECLARE_EVENT_TABLE();

@@ -8,6 +8,8 @@
 #include <map>
 #include <algorithm>
 #include <optional>
+#include <any>
+#include <stdexcept>
 
 #include <wx/xml/xml.h>
 
@@ -16,7 +18,7 @@
 
 namespace plot {
 
-using PlotEnumList = std::map<int, std::string>;
+using PlotEnumList = std::map<int64_t, std::string>;
 
 class Signal {
 public:
@@ -55,12 +57,6 @@ public:
   void SetSource(std::string source) { source_ = std::move(source); }
   [[nodiscard]] const std::string& GetSource() const { return source_; }
 
-  void SetMasterName(std::string name) { master_name_ = std::move(name); }
-  [[nodiscard]] const std::string& GetMasterName() const { return master_name_; }
-
-  void SetMasterUnit(std::string unit) { master_unit_ = std::move(unit); }
-  [[nodiscard]] const std::string& GetMasterUnit() const { return master_unit_; }
-
   void SetMin(double min) { min_ = min; }
   [[nodiscard]] double GetMin() const;
 
@@ -84,11 +80,26 @@ public:
   void SetPrecision(int precision) { precision_ = precision; }
   [[nodiscard]] int GetPrecision() const { return precision_; }
 
-  void SetMasterPrecision(int precision) { master_precision_ = precision; }
-  [[nodiscard]] int GetMasterPrecision() const { return master_precision_; }
 
-  void SetUserObject(void* user_object) { user_object_ = user_object; }
-  [[nodiscard]] void* GetUserObject() const { return user_object_; }
+  void SetMasterName(std::string master_name) const {
+    master_name_ = std::move(master_name);
+  }
+  [[nodiscard]] const std::string& GetMasterName() const {
+    return master_name_;
+  }
+
+  void SetMasterSource(std::string master_source) const {
+    master_source_ = std::move(master_source);
+  }
+  [[nodiscard]] const std::string& GetMasterSource() const {
+    return master_source_;
+  }
+
+  template <typename T>
+  void SetUserObject(T* user_object) { user_object_ = user_object; }
+
+  template <typename T>
+  [[nodiscard]] T* GetUserObject() const;
 
   [[nodiscard]] bool IsLatestUpdated() const;
   void SetLatestValue(const SignalValue& value);
@@ -105,23 +116,34 @@ public:
   bool active_ = true; ///< Show means that it shall be displayed
 
   SignalValueType type_ = SignalValueType::kUndefined;
+
   std::string name_; ///< This will be used as a signal label.
   std::string description_;
   std::string unit_;
   std::string source_; ///< Source or device description
   PlotEnumList enum_list_;
-  std::string master_name_ = "Sample"; ///< X-axis
-  std::string master_unit_;;
+
+  mutable std::string master_name_;  ///< Look-up name of master signal
+  mutable std::string master_source_; ///< Look-up source of master signal
+
   double min_ = 0.0; ///< Normally the min range on Y-axis
   double max_ = 0.0;
   std::optional<double> warning_ = 0.0; ///< (High) warning limit
   int precision_ = -1; ///< Number of decimals to show
-  int master_precision_ = -1; ///< Number of decimals to show
-  void* user_object_ = nullptr;
-
+  std::any user_object_;
   SignalValueList value_list_;
 
 };
+
+template <typename T>
+T* Signal::GetUserObject() const {
+  try {
+     return std::any_cast<T*>(user_object_);
+  } catch (std::exception&) {
+
+  }
+  return nullptr;
+}
 
 } // namespace plot
 

@@ -36,7 +36,9 @@ public:
 
   SignalValue MasterMin() const;
   SignalValue MasterMax() const;
-  [[nodiscard]] size_t Size() const;
+
+  void SetSize(size_t size);
+  [[nodiscard]] size_t GetSize() const;
   [[nodiscard]] bool IsEmpty() const;
 
   [[nodiscard]] bool IsLastUpdated() const;
@@ -103,6 +105,7 @@ void SignalValueList::AttachValues(const T &values) {
     master_list_.clear();
   }
 }
+
 template <typename T>
 void SignalValueList::AttachValues(const std::vector<T>& values,
                                    const std::vector<double>& master_values,
@@ -115,7 +118,8 @@ void SignalValueList::AttachValues(const std::vector<T>& values,
     value_list_.resize(nof_samples);
 
     for (size_t sample = 0; sample < nof_samples; ++sample) {
-      SignalValue value(type_);
+      SignalValue& value = value_list_[sample];
+      value.SetDataType(type_);
       value.SetValue(values[sample]);
       if (sample < master_values.size()) {
         value.SetMasterValue(master_values[sample]);

@@ -133,7 +133,16 @@ SignalValue SignalValueList::MasterMax() const {
       SignalValue(0.0,0.0, false);
 }
 
-size_t SignalValueList::Size() const {
+void SignalValueList::SetSize(size_t size) {
+  try {
+    value_list_.resize(size);
+  } catch (const std::exception& err) {
+    PLOT_ERROR() << "Failed to allocate memory for signal value list: Size: "
+                 << size << " bytes. Error" << err.what();
+  }
+}
+
+size_t SignalValueList::GetSize() const {
   std::lock_guard lock(value_mutex_);
   return value_list_.size();
 }

@@ -33,6 +33,27 @@ SinusProject::SinusProject()
     time_point_cast<nanoseconds>(system_clock::now());
   SetUtcBaseTime(static_cast<uint64_t>(now.time_since_epoch().count()));
   {
+    Signal master;
+    master.SetSelected(true);
+    master.SetActive(false);
+    master.SetName("Time");
+    master.SetUnit("s");
+    master.SetMasterName("Time");
+    master.SetMin(-10.0);
+    master.SetMax(10.0);
+    master.SetPrecision(3);
+
+    std::array<SignalValue, 360> value_list {};
+    double sample_time = 0.0;
+    for (size_t index = 0; index < 360; ++index) {
+      auto& signal_value = value_list[index];
+      signal_value.SetValue(sample_time, sample_time, true);
+      sample_time += 0.01;
+    }
+    master.SignalValues().AttachValues(value_list);
+    AddSignal(master);
+  }
+  {
     Signal sinus;
     sinus.SetSelected(true);
     sinus.SetActive(true);
@@ -40,11 +61,11 @@ SinusProject::SinusProject()
     sinus.SetDescription("This is a sinus wave");
     sinus.SetUnit("V");
     sinus.SetMasterName("Time");
-    sinus.SetMasterUnit("s");
+
     sinus.SetMin(-10.0);
     sinus.SetMax(10.0);
     sinus.SetPrecision(2);
-    sinus.SetMasterPrecision(3);
+
 
     std::array<SignalValue, 360> value_list {};
     double sample_time = 0.0;
@@ -65,11 +86,10 @@ SinusProject::SinusProject()
     cosinus.SetDescription("This is a cosinus wave");
     cosinus.SetUnit("V");
     cosinus.SetMasterName("Time");
-    cosinus.SetMasterUnit("s");
+
     cosinus.SetMin(-10.0);
     cosinus.SetMax(10.0);
     cosinus.SetPrecision(2);
-    cosinus.SetMasterPrecision(3);
 
     std::array<SignalValue, 360> value_list {};
     double sample_time = 0.0;

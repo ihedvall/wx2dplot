@@ -27,7 +27,7 @@ void XAxis::Init(const Project& project) {
     // but it should be included to the x-axis range.
 
     const auto& values = signal.SignalValues();
-    if (values.Size() < 2) {
+    if (values.GetSize() < 2) {
       continue;
     }
     const SignalValue& min = values.MasterMin();
@@ -35,38 +35,19 @@ void XAxis::Init(const Project& project) {
     if (!min.IsValid() || !max.IsValid()) {
       continue;
     }
-    // The first signal will be used as name and description.
     // If the master has a mixture of units, well bad luck.
-    if (first) {
-      x_unit = signal.GetMasterUnit();
-      std::ostringstream xname;
-      xname << signal.GetMasterName();
-      if (!x_unit.empty() ) {
-        xname << " [" << x_unit << "]";
-      }
-      name_ = xname.str();
-      description_ = signal.GetDescription();
-      min_ = min.GetMasterValue();
-      max_ = max.GetMasterValue();
-      first = false;
-    } else {
-      const std::string& unit = signal.GetMasterUnit();
-      if (x_unit.empty()) {
-        x_unit = unit;
-      } else if (!unit.empty() && x_unit != signal.GetMasterUnit()) {
-        // In this case, the unit should be converted to the x-axis unit.
-        // This require some serious ODS unit software which might be included
-        // later on.
-        x_axis_unit_mismatch_ = true;
-        PLOT_ERROR() << "Unit mismatch on X-axis. "
-          << "Signal: " << signal.GetMasterName() << " [" << unit << "]"
-          << " X-Axis Unit: " << x_unit;
-        continue; // Propably better to ignore these X values
-      }
-      min_ = std::min(min_, min.GetMasterValue());
-      max_ = std::max(max_, max.GetMasterValue());
+    x_unit = project.GetMasterUnit();
+    std::ostringstream xname;
+    xname << project.GetMasterName();
+    if (!x_unit.empty() ) {
+      xname << " [" << x_unit << "]";
     }
+    name_ = xname.str();
+    description_ = signal.GetDescription();
+    min_ = min.GetMasterValue();
+    max_ = max.GetMasterValue();
   }
+
 
   if (project.GetIncludeZeroX()) {
     if (min_ > 0.0) {

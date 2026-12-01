@@ -3,10 +3,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+// ReSharper disable CppMemberFunctionMayBeConst
 #include "plot/alphanumericdisplay.h"
-#include "plot/project.h"
 
 #include <set>
+#include <sstream>
+
+#include <wx/menu.h>
+
+#include "plot/project.h"
+
 namespace plot {
 
 wxBEGIN_EVENT_TABLE(AlphaNumericDisplay, wxListView)
@@ -27,6 +33,14 @@ AlphaNumericDisplay::AlphaNumericDisplay(wxWindow *parent, wxWindowID id)
     this);
   Bind(wxEVT_LIST_ITEM_UNCHECKED, &AlphaNumericDisplay::OnItemUnchecked,
     this);
+  Bind(wxEVT_LIST_ITEM_ACTIVATED, &AlphaNumericDisplay::OnItemChecked,
+    this);
+  Bind(wxEVT_LIST_ITEM_RIGHT_CLICK, &AlphaNumericDisplay::OnItemRightClick,
+    this);
+  Bind(wxEVT_MENU, &AlphaNumericDisplay::OnRemoveSignal,
+    this, wxID_DELETE);
+  Bind(wxEVT_MENU, &AlphaNumericDisplay::OnRemoveAllSignals,
+    this, wxID_CLEAR);
 }
 
 void AlphaNumericDisplay::SetProject(Project *project) {
@@ -47,12 +61,13 @@ void AlphaNumericDisplay::SetProject(Project *project) {
 
 void AlphaNumericDisplay::Redraw() {
   // Save the selected items so they still is selected after redraw
+  // This is a name, source pair
   std::set<std::string> selected_list;
   for (long selected = GetFirstSelected(); selected >= 0;
             selected = GetNextSelected(selected)) {
-    wxString sel = GetItemText(selected, 1);
-    if (!sel.empty()) {
-      selected_list.emplace(sel.utf8_string());
+    const std::string name = GetItemText(selected, 1).utf8_string();
+    if (!name.empty()) {
+      selected_list.emplace(name);
     }
   }
   DeleteAllItems();
@@ -65,8 +80,8 @@ void AlphaNumericDisplay::Redraw() {
   const size_t item_count = signal_list.size();
   SetItemCount(static_cast<long>(item_count));
 
-  for ( const std::string& selname : selected_list) {
-    if (const long find = project_->GetSignal(selname); find >= 0) {
+  for ( const std::string& name : selected_list) {
+    if (const long find = project_->GetSignalByName(name,""); find >= 0) {
       Select(find);
       EnsureVisible(find);
     }
@@ -83,7 +98,7 @@ bool AlphaNumericDisplay::OnGetItemIsChecked(long item) const {
   if (project_ == nullptr || item < 0) {
     return false;
   }
-  const Signal* signal = project_->GetSignal(item);
+  const Signal* signal = project_->GetSignalByRow(item);
   if (signal == nullptr) {
     return false;
   }
@@ -95,7 +110,7 @@ wxString AlphaNumericDisplay::OnGetItemText(long item, long column) const {
   if (project_ == nullptr || item < 0) {
     return text;
   }
-  const Signal* signal = project_->GetSignal(item);
+  const Signal* signal = project_->GetSignalByRow(item);
   if (signal == nullptr) {
     return text;
   }
@@ -149,7 +164,7 @@ void AlphaNumericDisplay::OnItemChecked(wxListEvent& event) {
     return;
   }
   const long item = event.GetIndex();
-  if (Signal* signal = project_->GetSignal(item); signal != nullptr) {
+  if (Signal* signal = project_->GetSignalByRow(item); signal != nullptr) {
     signal->SetActive(true);
   }
   wxCommandEvent changed(PROJECT_CHANGED);
@@ -164,7 +179,7 @@ void AlphaNumericDisplay::OnItemUnchecked(wxListEvent& event) {
     return;
   }
   const long item = event.GetIndex();
-  if (Signal* signal = project_->GetSignal(item); signal != nullptr) {
+  if (Signal* signal = project_->GetSignalByRow(item); signal != nullptr) {
     signal->SetActive(false);
   }
   wxCommandEvent event1(PROJECT_CHANGED);
@@ -187,6 +202,57 @@ void AlphaNumericDisplay::OnMasterChanged(wxCommandEvent& event) {
   RefreshItems(0,
     static_cast<long>(GetItemCount() - 1));
 
+}
+
+void AlphaNumericDisplay::OnItemRightClick(wxListEvent& event) {
+  if (project_ == nullptr) {
+    return;
+  }
+  const long item = event.GetIndex();
+  const Signal* signal = project_->GetSignalByRow(item);
+  if (signal == nullptr) {
+    return;
+  }
+  Select(item, true);
+
+  std::ostringstream menu_text;
+  menu_text << "Remove Signal: " << signal->GetName();
+  wxMenu menu;
+  if (!project_->IsMaster(*signal)) {
+    menu.Append(wxID_DELETE, wxString::FromUTF8(menu_text.str()));
+  }
+  menu.Append(wxID_CLEAR, L"Remove All");
+  PopupMenu(&menu, event.GetPoint());
+
+  wxCommandEvent project_changed(PROJECT_CHANGED);
+  project_->ProcessEventLocally(project_changed);
+
+}
+
+void AlphaNumericDisplay::OnRemoveSignal(wxCommandEvent&) {
+  if (project_ == nullptr) {
+    return;
+  }
+
+  const long item = GetFirstSelected();
+  Signal* signal = project_->GetSignalByRow(item);
+  if (signal == nullptr) {
+    return;
+  }
+
+  project_->DeleteSignal(signal->GetName(), signal->GetSource());
+  wxCommandEvent project_changed(PROJECT_CHANGED);
+  project_->ProcessEventLocally(project_changed);
+}
+
+void AlphaNumericDisplay::OnRemoveAllSignals(wxCommandEvent& ) {
+  if (project_ == nullptr) {
+    return;
+  }
+  project_->ClearSignals();
+
+  wxCommandEvent project_changed(PROJECT_CHANGED);
+  project_->ProcessEventLocally(project_changed);
 }
 
 } // plot
