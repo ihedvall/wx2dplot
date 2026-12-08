@@ -91,8 +91,8 @@ void SignalValue::SetValue(T value) {
     case SignalValueType::kUndefined:
     default:
       if (std::is_same_v<bool, T>) {
-        type_ = SignalValueType::kInt;
-        value_ = value > 0;
+        type_ = SignalValueType::kBoolean;
+        value_ = value;
       } else if (std::is_integral_v<T> && std::is_signed_v<T>) {
         type_ = SignalValueType::kInt;
         value_ = static_cast<int64_t>(value);
@@ -117,12 +117,11 @@ void SignalValue::SetValue(T value) {
 
 template <typename T>
 T SignalValue::GetValue() const {
-  constexpr T value = {};
-  try {
+   try {
     return std::any_cast<T>(value_);
   } catch (const std::exception&) {
   }
-  return value;
+  return {};
 }
 
 template <typename T>

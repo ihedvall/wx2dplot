@@ -134,10 +134,10 @@ bool LinePlotApp::OnInit() {
   if (!config_file_.empty()) {
     doc_manager->CreateDocument(config_file_);
   }
-  LinePlotDocument* doc = MainFrame::GetDocument();
+  LinePlotDocument* doc = MainFrame::GetDoc();
   if (doc == nullptr && !data_file_.empty()) {
     doc_manager->CreateNewDocument();
-    if (doc = MainFrame::GetDocument(); doc != nullptr) {
+    if (doc = MainFrame::GetDoc(); doc != nullptr) {
       doc->GetConfig().AddFile(data_file_);
     }
   } else if (doc == nullptr) {
@@ -146,7 +146,7 @@ bool LinePlotApp::OnInit() {
     doc->GetConfig().AddFile(data_file_);
     doc->UpdateAllViews();
   }
-  if (doc = MainFrame::GetDocument(); doc != nullptr) {
+  if (doc = MainFrame::GetDoc(); doc != nullptr) {
     main_frame->Redraw();
     doc->UpdateAllViews();
   }

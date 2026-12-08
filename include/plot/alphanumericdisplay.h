@@ -28,6 +28,7 @@ protected:
   void OnItemRightClick(wxListEvent& event);
   void OnRemoveSignal(wxCommandEvent& event);
   void OnRemoveAllSignals(wxCommandEvent& event);
+  void OnClearAllSignals(wxCommandEvent& event);
 private:
   Project* project_ = nullptr;
   wxDECLARE_EVENT_TABLE();

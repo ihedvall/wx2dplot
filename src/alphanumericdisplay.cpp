@@ -27,7 +27,9 @@ AlphaNumericDisplay::AlphaNumericDisplay(wxWindow *parent, wxWindowID id)
   InsertColumn(1, "Name",wxLIST_FORMAT_LEFT, 200);
   InsertColumn(2, "Value",wxLIST_FORMAT_RIGHT, 100);
   InsertColumn(3, "Unit",wxLIST_FORMAT_LEFT, 75);
-  InsertColumn(4, "Description",wxLIST_FORMAT_LEFT, 300);
+  InsertColumn(4, "Range",wxLIST_FORMAT_LEFT, 150);
+  InsertColumn(5, "Master",wxLIST_FORMAT_LEFT, 100);
+  InsertColumn(6, "Description",wxLIST_FORMAT_LEFT, 300);
 
   Bind(wxEVT_LIST_ITEM_CHECKED, &AlphaNumericDisplay::OnItemChecked,
     this);
@@ -41,6 +43,8 @@ AlphaNumericDisplay::AlphaNumericDisplay(wxWindow *parent, wxWindowID id)
     this, wxID_DELETE);
   Bind(wxEVT_MENU, &AlphaNumericDisplay::OnRemoveAllSignals,
     this, wxID_CLEAR);
+  Bind(wxEVT_MENU, &AlphaNumericDisplay::OnClearAllSignals,
+    this, wxID_REPLACE_ALL);
 }
 
 void AlphaNumericDisplay::SetProject(Project *project) {
@@ -114,18 +118,20 @@ wxString AlphaNumericDisplay::OnGetItemText(long item, long column) const {
   if (signal == nullptr) {
     return text;
   }
-
+  const int precision = signal->GetPrecision();
+  const std::string& name = signal->GetName();
+  const std::string& unit = signal->GetUnit();
+  const std::string& master = signal->GetMasterName();
   switch (column) {
   case 0:
     break;
 
   case 1: // Name
-    text = wxString::FromUTF8(signal->GetName());
+    text = wxString::FromUTF8(name);
     break;
 
   case 2: {
     // Value
-    const int precision = signal->GetPrecision();
     const double x_value = project_->GetMasterReference();
     const SignalValue value = signal->SignalValues().GetValueByMaster(x_value);
     if (!value.IsValid()) {
@@ -143,11 +149,30 @@ wxString AlphaNumericDisplay::OnGetItemText(long item, long column) const {
     }
     break;
   }
-  case 3:  //
-    text = wxString::FromUTF8(signal->GetUnit());
+
+  case 3:  // Unit
+    text = wxString::FromUTF8(unit);
     break;
 
-  case 4:  // Description
+  case 4: // Range Min..Max Unit
+    if (signal->GetMax() > signal->GetMin()) {
+      std::wostringstream range;
+      range << wxString::FromDouble(signal->GetMin(), precision)
+        << L".." << wxString::FromDouble(signal->GetMax(), precision);
+      if (!unit.empty()) {
+        range << L" " << wxString::FromUTF8(unit);
+      }
+      text = range.str();
+    }
+    break;
+
+  case 5: // MasterName
+    if (signal->IsMaster() ) {
+      text = wxString::FromUTF8(master);
+    }
+    break;
+
+  case 6:  // Description
     text = wxString::FromUTF8(signal->GetDescription());
     break;
 
@@ -217,11 +242,14 @@ void AlphaNumericDisplay::OnItemRightClick(wxListEvent& event) {
 
   std::ostringstream menu_text;
   menu_text << "Remove Signal: " << signal->GetName();
+
   wxMenu menu;
+  menu.Append(wxID_REPLACE_ALL, L"Remove All Signals from Plot");
+  menu.AppendSeparator();
   if (!project_->IsMaster(*signal)) {
     menu.Append(wxID_DELETE, wxString::FromUTF8(menu_text.str()));
   }
-  menu.Append(wxID_CLEAR, L"Remove All");
+  menu.Append(wxID_CLEAR, L"Remove All Signals");
   PopupMenu(&menu, event.GetPoint());
 
   wxCommandEvent project_changed(PROJECT_CHANGED);
@@ -250,6 +278,18 @@ void AlphaNumericDisplay::OnRemoveAllSignals(wxCommandEvent& ) {
     return;
   }
   project_->ClearSignals();
+
+  wxCommandEvent project_changed(PROJECT_CHANGED);
+  project_->ProcessEventLocally(project_changed);
+}
+
+void AlphaNumericDisplay::OnClearAllSignals(wxCommandEvent& event) {
+  if (project_ == nullptr) {
+    return;
+  }
+  for (auto& signal : project_->GetSignals()) {
+    signal.SetActive(false);
+  }
 
   wxCommandEvent project_changed(PROJECT_CHANGED);
   project_->ProcessEventLocally(project_changed);

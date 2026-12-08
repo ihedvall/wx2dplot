@@ -10,7 +10,7 @@
 #include <filesystem>
 #include <sstream>
 
-#include "../../include/plot/lineplotwindow.h"
+#include "plot/lineplotwindow.h"
 #include "lineplotapp.h"
 #include "lineplotdocument.h"
 #include "mainframe.h"
@@ -29,9 +29,10 @@ wxEND_EVENT_TABLE()
 LinePlotDocument *LinePlotView::GetDoc() const {
   return dynamic_cast<LinePlotDocument*>(wxView::GetDocument());
 }
+
 LinePlotWindow* LinePlotView::GetFrame() {
   if (auto* parent = GetMainFrame(); parent != nullptr ) {
-    return parent->GetFrame();
+    return dynamic_cast<LinePlotWindow*>(parent->GetFrame());
   }
   return nullptr;
 }

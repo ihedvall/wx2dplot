@@ -38,9 +38,8 @@ SinusProject::SinusProject()
     master.SetActive(false);
     master.SetName("Time");
     master.SetUnit("s");
+    master.SetMaster(true);
     master.SetMasterName("Time");
-    master.SetMin(-10.0);
-    master.SetMax(10.0);
     master.SetPrecision(3);
 
     std::array<SignalValue, 360> value_list {};

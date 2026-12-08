@@ -24,8 +24,6 @@ public:
   Configuration(const Configuration& config);
   Configuration& operator = (const Configuration& config);
   bool operator == (const Configuration& config) const;
-
-
   [[nodiscard]] int GetVersion() const { return version_; }
 
   void SetName(std::string name) { name_ = std::move(name); }
@@ -62,6 +60,9 @@ public:
 
   [[nodiscard]] const LayerList& GetLayers() const { return layers_; }
   [[nodiscard]] LayerList& GetLayers() { return layers_; }
+
+  [[nodiscard]] std::string CreateUniqueLayerName() const;
+
   [[nodiscard]] bool ReadXmlFile();
   [[nodiscard]] bool SaveXmlFile() const;
 

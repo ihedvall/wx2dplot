@@ -35,6 +35,7 @@ class LegendDisplay : public wxPanel {
   void CreateColorList();
   void OnXZero(wxCommandEvent& event);
   void OnYZero(wxCommandEvent& event);
+  void OnYItemActivate(wxListEvent& event);
   wxDECLARE_EVENT_TABLE();
 };
 

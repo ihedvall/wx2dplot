@@ -51,7 +51,19 @@ add_library(wx2dplot
         src/layer.cpp
         include/plot/layer.h
         src/display.cpp
-        include/plot/display.h)
+        include/plot/display.h
+        src/projectdialog.cpp
+        include/plot/projectdialog.h
+        src/alphanumericwindow.cpp
+        include/plot/alphanumericwindow.h
+        src/layerwindow.cpp
+        include/plot/layerwindow.h
+        src/datagriddisplay.cpp
+        include/plot/datagriddisplay.h
+        src/datagridtable.cpp
+        include/plot/datagridtable.h
+        src/datagridwindow.cpp
+        include/plot/datagridwindow.h)
 
 target_include_directories(wx2dplot PUBLIC
         $<INSTALL_INTERFACE:include>

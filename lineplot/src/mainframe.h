@@ -11,7 +11,8 @@
 
 #include "configwindow.h"
 #include "plot/lineplotwindow.h"
-
+#include "plot/alphanumericwindow.h"
+#include "plot/datagridwindow.h"
 namespace plot {
 
 class LinePlotDocument;
@@ -25,13 +26,15 @@ class MainFrame : public wxDocParentFrame {
             const wxSize& start_size,
             bool maximized);
 
-  [[nodiscard]] LinePlotWindow* GetFrame() const;
-  [[nodiscard]] static LinePlotDocument* GetDocument();
+  [[nodiscard]] LayerWindow* GetFrame() const;
+  [[nodiscard]] static LinePlotDocument* GetDoc();
   void Redraw();
   void SetTitle(const wxString& title) override;
  private:
   ConfigWindow* config_window_ = nullptr;
-  LinePlotWindow* frame_ = nullptr;
+  LinePlotWindow* lineplot_frame_ = nullptr;
+  AlphaNumericWindow* alphanumeric_frame_ = nullptr;
+  DataGridWindow* data_grid_frame_ = nullptr;
   wxSplitterWindow* splitter_ = nullptr;
 
   wxMenuBar* menu_bar_ = nullptr;
@@ -43,7 +46,9 @@ class MainFrame : public wxDocParentFrame {
   void OnAppearance(wxCommandEvent& event);
   void OnGraphColor(wxCommandEvent& event);
   void OnDropFiles(wxDropFilesEvent& event);
-  void OnSinusProject(wxCommandEvent& event);
+  void OnSinusPlot(wxCommandEvent& event);
+  void OnSinusAlpha(wxCommandEvent& event);
+  void OnDataGrid(wxCommandEvent& event);
 
   void OnUpdateEmptyProject(wxUpdateUIEvent& event);
   void OnUpdateNoDocument(wxUpdateUIEvent& event);

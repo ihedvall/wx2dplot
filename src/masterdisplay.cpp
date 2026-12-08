@@ -170,7 +170,7 @@ void MasterDisplay::SetMinMaxValue() const {
     std::wostringstream min;
     min << wxString::FromDouble(*master_list_.cbegin());
     if (!master_unit_.empty()) {
-      min << " [" << wxString::FromUTF8(master_unit_) << "]";
+      min << L" " << wxString::FromUTF8(master_unit_);
     }
     min_value_->SetLabel(min.str());
     max_value_->SetLabel("*");
@@ -178,14 +178,14 @@ void MasterDisplay::SetMinMaxValue() const {
     std::wostringstream min;
     min << wxString::FromDouble(*master_list_.cbegin());
     if (!master_unit_.empty()) {
-      min << " [" << wxString::FromUTF8(master_unit_) << "]";
+      min << L" " << wxString::FromUTF8(master_unit_);
     }
     min_value_->SetLabel(min.str());
 
     std::wostringstream max;
     max << wxString::FromDouble(*master_list_.crbegin());
     if (!master_unit_.empty()) {
-      max << " [" << wxString::FromUTF8(master_unit_) << "]";
+      max << L" " << wxString::FromUTF8(master_unit_);
     }
     max_value_->SetLabel(max.str());
   }
@@ -207,7 +207,7 @@ void MasterDisplay::SetMasterValue() const {
   std::wostringstream value;
   value << wxString::FromDouble(master_value);
   if (!master_unit_.empty()) {
-    value << " [" << wxString::FromUTF8(master_unit_) << "]";
+    value << L" " << wxString::FromUTF8(master_unit_);
   }
   master_relative_->SetLabel(value.str());
 

@@ -11,13 +11,9 @@
 
 namespace plot {
 
-wxIMPLEMENT_DYNAMIC_CLASS(LinePlotWindow,wxPanel)
-
-wxBEGIN_EVENT_TABLE(LinePlotWindow, wxPanel)
-wxEND_EVENT_TABLE()
 
 LinePlotWindow::LinePlotWindow(wxWindow *parent, wxWindowID id)
-    : wxPanel( parent, id) {
+    : LayerWindow( parent, id) {
   main_splitter_ = new wxSplitterWindow(this);
   main_splitter_->SetMinimumPaneSize(100);
 
@@ -65,7 +61,7 @@ LinePlotWindow::LinePlotWindow(wxWindow *parent, wxWindowID id)
 }
 
 void LinePlotWindow::SetProject(Project* project) {
-  const auto* old_project = project_;
+  const Project* old_project = project_;
   project_ = project;
   if (project_ != nullptr && old_project != project_) {
     project_->Bind(PROJECT_CHANGED, &LinePlotWindow::OnProjectChanged,
@@ -84,11 +80,8 @@ void LinePlotWindow::SetProject(Project* project) {
   if (lineplot_display_ != nullptr) {
     lineplot_display_->SetProject(project);
   }
-  if (project_display_ != nullptr) {
-    project_display_->SetProject(project);
-  }
-}
 
+}
 
 void LinePlotWindow::Redraw() const {
   if (alphanumeric_display_ != nullptr) {
@@ -102,9 +95,6 @@ void LinePlotWindow::Redraw() const {
   }
   if (lineplot_display_ != nullptr) {
     lineplot_display_->Redraw();
-  }
-  if (project_display_ != nullptr) {
-    project_display_->Redraw();
   }
 }
 

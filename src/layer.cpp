@@ -9,8 +9,10 @@
 #include <array>
 
 namespace {
-constexpr std::array<std::string_view, 2>  kLayoutList = {
-  "LinePlot", "Custom"
+size_t kUniqueIndex = 1;
+
+constexpr std::array<std::string_view, 4>  kLayoutList = {
+  "LinePlot", "AlphaNumeric", "DataGrid", "Custom"
 };
 
 bool GetNodeBoolean(const wxXmlNode& node) {
@@ -36,17 +38,28 @@ bool GetNodeBoolean(const wxXmlNode& node) {
 
 namespace plot {
 
+Layer::Layer() {
+  SetIndex(kUniqueIndex);
+  ++kUniqueIndex;
+}
+
 Layer::Layer(Project&& project, LayoutType layout_type)
   : Project(std::move(project)),
     layout_type_(layout_type) {
-  
+  SetIndex(kUniqueIndex);
+  ++kUniqueIndex;
 }
+
 bool Layer::operator==(const Layer& layer) const {
   if (layout_type_ != layer.layout_type_) {
     return false;
   }
-  if (displays_ != layer.displays_) {
-    return false;
+  if (layer_window_ != nullptr && layer.layer_window_ != nullptr) {
+    const DisplayList& displays1 = layer_window_->Displays();
+    const DisplayList& displays2 = layer.layer_window_->Displays();
+    if (displays1 != displays2) {
+      return false;
+    }
   }
 
   return true;
@@ -63,7 +76,6 @@ void Layer::SetLayoutTypeAsString(const std::string& type) {
 
 const std::string_view& Layer::GetLayoutTypeAsString() const {
   const auto index = static_cast<size_t>(layout_type_);
-
   return index < kLayoutList.size() ?
     kLayoutList[static_cast<size_t>(layout_type_)] :
     kLayoutList.back();

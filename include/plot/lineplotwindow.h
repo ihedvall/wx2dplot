@@ -1,13 +1,13 @@
 /*
-* Copyright 2026 Ingemar Hedvall
+ * Copyright 2026 Ingemar Hedvall
  * SPDX-License-Identifier: MIT
  */
 #pragma once
 #include <wx/imaglist.h>
 #include <wx/listctrl.h>
-#include <wx/panel.h>
 #include <wx/splitter.h>
 
+#include "plot/layerwindow.h"
 #include "plot/alphanumericdisplay.h"
 #include "plot/lineplotdisplay.h"
 #include "plot/masterdisplay.h"
@@ -17,13 +17,13 @@
 
 namespace plot {
 
-class LinePlotWindow : public wxPanel {
+class LinePlotWindow : public LayerWindow {
 public:
-  LinePlotWindow() = default;
-  explicit LinePlotWindow(wxWindow *parent, wxWindowID id = wxID_ANY);;
+  LinePlotWindow() = delete;
+  explicit LinePlotWindow(wxWindow *parent, wxWindowID id = wxID_ANY);
 
-  void SetProject(Project* project);
-  void Redraw() const;
+  void SetProject(Project* project) override;
+  void Redraw() const override;
 
 protected:
   void OnProjectChanged(wxCommandEvent& event);
@@ -32,13 +32,8 @@ private:
   LinePlotDisplay* lineplot_display_ = nullptr;
   LegendDisplay* legend_display_ = nullptr;
   MasterDisplay* master_display_ = nullptr;
-  ProjectDisplay* project_display_ = nullptr;
   wxSplitterWindow* main_splitter_ = nullptr;
 
-  Project* project_ = nullptr;
-
-  wxDECLARE_DYNAMIC_CLASS(LinePlotFrame);
-  wxDECLARE_EVENT_TABLE();
 };
 
 }

@@ -8,12 +8,13 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+// ReSharper disable once CppUnusedIncludeDirective
 #include <ranges>
 #include <algorithm>
 
 
-#include "wx/event.h"
 #include "plot/signal.h"
+#include "wx/event.h"
 
 wxDECLARE_EVENT(PROJECT_CHANGED, wxCommandEvent);
 wxDECLARE_EVENT(MASTER_CHANGED, wxCommandEvent);
@@ -59,7 +60,7 @@ public:
   }
   void AddSignal(const Signal& signal);
 
-
+  [[nodiscard]] long GetSignalByName(const std::string& name) const;
   [[nodiscard]] long GetSignalByName(const std::string& name,
                                      const std::string& source) const;
 

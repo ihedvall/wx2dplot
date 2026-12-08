@@ -12,24 +12,32 @@
 #include <wx/xml/xml.h>
 
 #include "plot/project.h"
-#include "plot/display.h"
+#include "plot/layerwindow.h"
 
 namespace plot {
 
 enum class LayoutType {
   kLinePlotLayout = 0,
+  kAlphaNumericLayout,
+  kDataGridLayout,
   kCustomLayout,
 };
 
 class Layer : public Project {
 public:
-  Layer() = default;
+  Layer();;
   Layer(Project&& project, LayoutType layout_type);
 
   bool operator==(const Layer& layer) const;
 
-  void SetIndex(size_t index) { index_ = index; }
   [[nodiscard]] size_t GetIndex() const { return index_; }
+
+  void SetLayerWindow(LayerWindow* layer_window) {
+    layer_window_ = layer_window;
+  }
+  [[nodiscard]] const LayerWindow* GetLayerWindow() const {
+    return layer_window_;
+  }
 
   void SetLayoutType(LayoutType type) { layout_type_ = type; }
   [[nodiscard]] LayoutType GetLayoutType() const { return layout_type_; }
@@ -38,11 +46,12 @@ public:
 
   void ReadXml(const wxXmlNode& root);
   void SaveXml(wxXmlNode* root) const;
-
+protected:
+    void SetIndex(size_t index) { index_ = index; }
 private:
   LayoutType layout_type_ = LayoutType::kCustomLayout;
-  size_t index_ = 0; ///< User defined index
-  std::vector<Display> displays_;
+  size_t index_ = 0; ///< Unique index that is used internally
+  LayerWindow* layer_window_ = nullptr;
 
   void ReadSignals(const wxXmlNode& root);
 };

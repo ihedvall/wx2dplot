@@ -6,13 +6,18 @@
 // ReSharper disable CppUnusedIncludeDirective
 #include "configwindow.h"
 
+#include <wx/sizer.h>
+
 #include <filesystem>
 #include <sstream>
 
-#include <wx/sizer.h>
-
-#include "mainframe.h"
 #include "lineplotdocument.h"
+#include "mainframe.h"
+#include "plot/projectdialog.h"
+#include "windowid.h"
+
+using namespace std::filesystem;
+namespace {
 
 #include "img/config.cpp"
 #include "img/layers.cpp"
@@ -22,8 +27,6 @@
 #include "img/mf4.cpp"
 #include "img/document_text.cpp"
 
-using namespace std::filesystem;
-namespace {
   constexpr int kBmpConfig = 0;
   constexpr int kBmpLayers = 1;
   constexpr int kBmpLinePlot = 2;
@@ -50,7 +53,14 @@ ConfigWindow::ConfigWindow(wxWindow* parent, wxWindowID id)
   main_sizer->Add(tree_ctrl_, 1, wxEXPAND);
   SetSizerAndFit(main_sizer);
 
+  tree_ctrl_->Bind(wxEVT_TREE_ITEM_RIGHT_CLICK,
+    &ConfigWindow::OnItemRightClick, this);
+  Bind(wxEVT_MENU, &ConfigWindow::OnEditLayer, this);
   Redraw();
+}
+
+LinePlotDocument* ConfigWindow::GetDoc() {
+  return MainFrame::GetDoc();
 }
 
 void ConfigWindow::Redraw() const {
@@ -64,7 +74,7 @@ void ConfigWindow::Redraw() const {
   }
   tree_ctrl_->DeleteAllItems();
 
-  const auto* doc = MainFrame::GetDocument();
+  const auto* doc = MainFrame::GetDoc();
   if (doc == nullptr) {
     return;
   }
@@ -72,7 +82,7 @@ void ConfigWindow::Redraw() const {
 
   const wxString name = config.GetName().empty() ? wxString("Configuration")
       : wxString::FromUTF8(config.GetName());
-  auto* root_data = new ConfigData(config.GetName(), ConfigType::kConfig);
+  auto* root_data = new ConfigData( ConfigType::kConfig, name);
   wxTreeItemId root = tree_ctrl_->AddRoot(name,
     kBmpConfig, kBmpConfig, root_data);
   RedrawLayers(root);
@@ -102,33 +112,29 @@ void ConfigWindow::CreateImageList() {
 }
 
 void ConfigWindow::RedrawLayers(const wxTreeItemId& root) const {
-  const auto* doc = MainFrame::GetDocument();
+  const auto* doc = MainFrame::GetDoc();
   if (doc == nullptr) {
     return;
   }
   const auto& config = doc->GetConfig();
-  auto* layers_data = new ConfigData({}, ConfigType::kLayers);
+  auto* layers_data = new ConfigData(ConfigType::kLayers);
   wxTreeItemId layers_root = tree_ctrl_->AppendItem(root,"Layers",
     kBmpLayers, kBmpLayers, layers_data);
-  int layer_index = 1;
+
   for (const Layer& layer : config.GetLayers()) {
-    const wxString layer_name = layer.GetName().empty() ?
-         wxString("Layer" + std::to_string(layer_index))
-        : wxString::FromUTF8(layer.GetName());
-    auto* layer_data = new ConfigData(layer.GetName(), ConfigType::kLayer);
-    tree_ctrl_->AppendItem(layers_root, layer_name,
+    auto* layer_data = new ConfigData(ConfigType::kLayer, layer.GetIndex());
+    tree_ctrl_->AppendItem(layers_root, wxString::FromUTF8(layer.GetName()),
       kBmpLinePlot, kBmpLinePlot, layer_data);
-    ++layer_index;
   }
 }
 
 void ConfigWindow::RedrawDataFiles(const wxTreeItemId& root) const {
-  const auto* doc = MainFrame::GetDocument();
+  const auto* doc = MainFrame::GetDoc();
   if (doc == nullptr) {
     return;
   }
   const auto& config = doc->GetConfig();
-  auto* folder_data = new ConfigData({}, ConfigType::kDataFiles);
+  auto* folder_data = new ConfigData(ConfigType::kDataFiles);
   wxTreeItemId files_root = tree_ctrl_->AppendItem(root,"Data Files",
     kBmpFolderClose, kBmpFolderOpen, folder_data);
 
@@ -137,7 +143,7 @@ void ConfigWindow::RedrawDataFiles(const wxTreeItemId& root) const {
       const path fullname(file);
       const std::wstring filename = fullname.filename().wstring();
       const std::wstring parent_path = fullname.parent_path().wstring();
-      auto* file_data = new ConfigData(filename, ConfigType::kDataFile);
+      auto* file_data = new ConfigData(ConfigType::kDataFile, filename );
       std::wstringstream label;
       label << filename << " (" << parent_path << ")";
       tree_ctrl_->AppendItem(files_root, label.str(),
@@ -146,6 +152,61 @@ void ConfigWindow::RedrawDataFiles(const wxTreeItemId& root) const {
       PLOT_ERROR() << "Error processing file: " << e.what();
     }
   }
+}
+
+void ConfigWindow::OnItemRightClick(wxTreeEvent& event) {
+  wxTreeItemId item = event.GetItem();
+  if (!item.IsOk() || tree_ctrl_ == nullptr) {
+    return;
+  }
+  tree_ctrl_->SelectItem(item);
+  const auto* data = dynamic_cast<ConfigData*>(tree_ctrl_->GetItemData(item));
+  if (data == nullptr) {
+    return;
+  }
+
+  wxMenu menu;
+  switch (data->GetType()) {
+    case ConfigType::kLayer:
+      menu.Append(kIdEditLayer, "Edit Layer");
+      break;
+
+    default:
+      return;
+  }
+  PopupMenu(&menu);
+}
+
+void ConfigWindow::OnEditLayer(wxCommandEvent&) {
+  LinePlotDocument* doc = GetDoc();
+  if (tree_ctrl_ == nullptr || doc == nullptr) {
+    return;
+  }
+  const wxTreeItemId item = tree_ctrl_->GetSelection();
+  if (!item.IsOk()) {
+    return;
+  }
+  const auto* data = dynamic_cast<ConfigData*>(tree_ctrl_->GetItemData(item));
+  if (data == nullptr) {
+    return;
+  }
+  Configuration& config = doc->GetConfig();
+  Layer* layer = config.GetLayer(data->GetIndex());
+  if (layer == nullptr) {
+    return;
+  }
+  std::set<std::string> invalid_names;
+  invalid_names.insert("Information");
+  invalid_names.insert("Olle");
+  ProjectDialog dialog(this, *layer, invalid_names);
+  int result = dialog.ShowModal();
+  if (result != wxID_OK) {
+    return;
+  }
+  tree_ctrl_->SetItemText(item, wxString::FromUTF8(layer->GetName()));
+  wxCommandEvent event1(PROJECT_CHANGED);
+  layer->ProcessEventLocally(event1);
+
 }
 
 } // plot

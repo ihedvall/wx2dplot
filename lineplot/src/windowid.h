@@ -30,6 +30,10 @@ constexpr wxWindowID kIdDarkColor = 112;
 constexpr wxWindowID kIdNoirColor = 113;
 constexpr wxWindowID kIdCaviarColor = 114;
 
-constexpr wxWindowID kIdSinusProject = 120;
+constexpr wxWindowID kIdSinusPlot = 120;
+constexpr wxWindowID kIdSinusAlpha = 121;
+constexpr wxWindowID kIdDataGrid = 122;
+
+constexpr wxWindowID kIdEditLayer = 150;
 
 }

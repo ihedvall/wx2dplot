@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <array>
 #include <functional>
+#include <ranges>
 #include <algorithm>
 
 #include <boost/algorithm/string.hpp>
@@ -191,6 +192,12 @@ void Configuration::DelFile(const std::wstring& file) {
 }
 
 Layer& Configuration::AddLayer(Layer layer) {
+  std::string layer_name = layer.GetName();
+  if (const Layer* exist = GetLayer(layer_name);
+    layer_name.empty() || exist != nullptr ) {
+    layer_name = CreateUniqueLayerName();
+    layer.SetName(layer_name);
+  }
   layers_.emplace_back(std::move(layer));
   return layers_.back();
 }
@@ -239,6 +246,28 @@ Layer* Configuration::GetLayer(const std::string& name) {
   });
   return itr == layers_.end() ? nullptr : &(*itr);
 }
+
+std::string Configuration::CreateUniqueLayerName() const {
+  // Use the configuration name and add numbers to the layer_name
+  std::string base_name = name_;
+  if (base_name.empty()) {
+    return "Layer";
+  }
+  std::string layer_name;
+  for (size_t count = 1; count < 1000; ++count) {
+    std::ostringstream temp;
+    temp << base_name << "_" << count;
+    layer_name = temp.str();
+    const bool exist = std::ranges::any_of(layers_, [&] (const Layer& layer) ->bool {
+      return layer.GetName() == layer_name; });
+    if (exist) {
+      break;
+    }
+  }
+  return layer_name;
+}
+
+
 bool Configuration::ReadXmlFile() {
   try {
     const wxString file(filename_);

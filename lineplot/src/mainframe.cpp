@@ -45,8 +45,11 @@ namespace plot {
 
 wxBEGIN_EVENT_TABLE(MainFrame, wxDocParentFrame)
   EVT_MENU(wxID_ABOUT, MainFrame::OnAbout)
-  EVT_MENU(kIdSinusProject, MainFrame::OnSinusProject)
-  EVT_UPDATE_UI(kIdSinusProject, MainFrame::OnUpdateEmptyProject)
+  EVT_MENU(kIdSinusPlot, MainFrame::OnSinusPlot)
+  EVT_MENU(kIdSinusAlpha, MainFrame::OnSinusAlpha)
+  EVT_MENU(kIdDataGrid, MainFrame::OnDataGrid)
+
+  EVT_UPDATE_UI_RANGE(kIdSinusPlot, kIdDataGrid, MainFrame::OnUpdateEmptyProject)
   EVT_CLOSE(MainFrame::OnClose)
   EVT_DROP_FILES(MainFrame::OnDropFiles)
   EVT_TIMER(kIdMainFrameTimer, MainFrame::OnTimer)
@@ -93,7 +96,9 @@ MainFrame::MainFrame(wxDocManager* doc_manager,
   }
 
   auto* menu_demo = new wxMenu;
-  menu_demo->Append(kIdSinusProject, "Simple Sinus Project");
+  menu_demo->Append(kIdSinusPlot, "Sinus Line Plot");
+  menu_demo->Append(kIdSinusAlpha, "Sinus Alpha Numeric");
+  menu_demo->Append(kIdDataGrid, "Data Grid");
 
   // GRAPH COLOR SCHEME
   auto* menu_graph_color = new wxMenu;
@@ -194,19 +199,32 @@ MainFrame::MainFrame(wxDocManager* doc_manager,
   }
   splitter_ = new wxSplitterWindow(this, wxID_ANY);
   config_window_ = new ConfigWindow(splitter_, wxID_ANY);
-  frame_ = new LinePlotWindow(splitter_);
-  splitter_->SplitVertically(config_window_, frame_, 200);
+
+  lineplot_frame_ = new LinePlotWindow(splitter_);
+  lineplot_frame_->Hide();
+
+  alphanumeric_frame_ = new AlphaNumericWindow(splitter_);
+  alphanumeric_frame_->Hide();
+
+  data_grid_frame_ = new DataGridWindow(splitter_);
+  data_grid_frame_->Hide();
+
+  splitter_->SplitVertically(config_window_, lineplot_frame_, 200);
+  lineplot_frame_->Show();
 
   timer_ = new wxTimer(this, kIdMainFrameTimer);
   timer_->Start(500);
 }
 
-LinePlotWindow* MainFrame::GetFrame() const {
-  return frame_;
+LayerWindow* MainFrame::GetFrame() const {
+  if (splitter_ == nullptr) {
+    return nullptr;
+  }
+  return dynamic_cast<LayerWindow*>(splitter_->GetWindow2());
 }
 
 
-LinePlotDocument* MainFrame::GetDocument() {
+LinePlotDocument* MainFrame::GetDoc() {
   if (auto* doc_manager = wxDocManager::GetDocumentManager();
       doc_manager != nullptr ) {
     return dynamic_cast<LinePlotDocument*>(
@@ -220,15 +238,20 @@ void MainFrame::Redraw() {
     config_window_->Redraw();
   }
 
-  auto* doc = GetDocument();
+  auto* doc = GetDoc();
   if (doc == nullptr) {
     return;
   }
   auto& config = doc->GetConfig();
-  if (auto& layers = config.GetLayers();
-    !layers.empty() && frame_ != nullptr) {
-    frame_->SetProject(&layers[0]);
-    frame_->Redraw();
+
+  auto& layers = config.GetLayers();
+  if (layers.empty()) {
+    return;
+  }
+  LayerWindow* frame = GetFrame();
+  if (frame != nullptr) {
+    frame->SetProject(&layers[0]);
+    frame->Redraw();
   }
 }
 
@@ -237,7 +260,7 @@ void MainFrame::SetTitle(const wxString&) {
   const auto& app = wxGetApp();
   temp << app.GetAppName();
 
-  const auto* doc = GetDocument();
+  const auto* doc = GetDoc();
   if (doc != nullptr && !doc->GetConfig().GetName().empty()) {
     temp << " - " << wxString::FromUTF8(doc->GetConfig().GetName());
   }
@@ -259,6 +282,15 @@ void MainFrame::SetTitle(const wxString&) {
 
 void MainFrame::OnClose(wxCloseEvent &event) {
   timer_->Stop();
+  if (lineplot_frame_ != nullptr) {
+    lineplot_frame_->SetProject(nullptr);
+  }
+  if (alphanumeric_frame_ != nullptr) {
+    alphanumeric_frame_->SetProject(nullptr);
+  }
+  if (data_grid_frame_ != nullptr) {
+    data_grid_frame_->SetProject(nullptr);
+  }
   // If the window is minimized. Do not save as last position
   if (!IsIconized()) {
     bool maximized = IsMaximized();
@@ -327,7 +359,7 @@ void MainFrame::OnAppearance(wxCommandEvent& event) {
   }
 
   wxApp::Appearance old_appearance = app.GetAppearance();
-  wxApp::Appearance new_appearance = old_appearance;
+  wxApp::Appearance new_appearance;
   switch (event.GetId()) {
     case kIdAppearanceDark:
       new_appearance = wxApp::Appearance::Dark;
@@ -362,7 +394,7 @@ void MainFrame::OnGraphColor(wxCommandEvent& event) {
   }
 
   mp_Colour_Scheme old_scheme = mpColourScheme::Instance().GetColourScheme();
-  mp_Colour_Scheme new_scheme = old_scheme;
+  mp_Colour_Scheme new_scheme;
   switch (event.GetId()) {
     case kIdLightColor:
       new_scheme = mp_Colour_Scheme::LightMode;
@@ -401,7 +433,7 @@ void MainFrame::OnDropFiles(wxDropFilesEvent& event) { // NOLINT(*-convert-membe
   const int file_count = event.GetNumberOfFiles();
   const wxString* file_list = event.GetFiles();
   auto* man = wxDocManager::GetDocumentManager();
-  auto* doc = GetDocument();
+  auto* doc = GetDoc();
   if (file_list == nullptr || man == nullptr)  {
     PLOT_ERROR() << "Dropping the file error. No document or manager.";
     return;
@@ -428,10 +460,10 @@ void MainFrame::OnDropFiles(wxDropFilesEvent& event) { // NOLINT(*-convert-membe
   }
 }
 
-void MainFrame::OnSinusProject(wxCommandEvent& event) { // NOLINT(*-convert-member-functions-to-static)
-  auto* doc = GetDocument();
+void MainFrame::OnSinusPlot(wxCommandEvent& event) { // NOLINT(*-convert-member-functions-to-static)
+  auto* doc = GetDoc();
   auto* doc_manager = wxDocManager::GetDocumentManager();
-  if (doc_manager == nullptr) {
+  if (doc_manager == nullptr || lineplot_frame_ == nullptr) {
     return;
   }
   if (doc == nullptr) {
@@ -441,7 +473,7 @@ void MainFrame::OnSinusProject(wxCommandEvent& event) { // NOLINT(*-convert-memb
       return;
     }
   }
-  doc = GetDocument();
+  doc = GetDoc();
   if (doc == nullptr) {
     PLOT_ERROR() << "Cannot get document.";
     return;
@@ -449,21 +481,106 @@ void MainFrame::OnSinusProject(wxCommandEvent& event) { // NOLINT(*-convert-memb
 
   // Add a new layout
   auto& config = doc->GetConfig();
-
-  Layer sinus(SinusProject(), LayoutType::kLinePlotLayout);
+  Layer sinus_plot(SinusProject(), LayoutType::kLinePlotLayout);
   if (config.GetName().empty()) {
-    config.SetName(sinus.GetName());
+    config.SetName(sinus_plot.GetName());
   }
   if (config.GetDescription().empty()) {
-    config.SetDescription(sinus.GetDescription());
+    config.SetDescription(sinus_plot.GetDescription());
   }
-  config.AddLayer(sinus);
+  config.AddLayer(sinus_plot);
+  LayerWindow* frame = GetFrame();
+  if (frame != nullptr && frame != lineplot_frame_ && splitter_ != nullptr) {
+     splitter_->ReplaceWindow(frame, lineplot_frame_);
+    frame->Hide();
+    lineplot_frame_->Show();
+  }
   Redraw();
   doc->Modify(false);
 }
 
+void MainFrame::OnSinusAlpha(wxCommandEvent& event) { // NOLINT(*-convert-member-functions-to-static)
+  auto* doc = GetDoc();
+  auto* doc_manager = wxDocManager::GetDocumentManager();
+  if (doc_manager == nullptr || alphanumeric_frame_ == nullptr) {
+    return;
+  }
+  if (doc == nullptr) {
+    if (wxDocument* new_doc = doc_manager->CreateNewDocument();
+        new_doc == nullptr) {
+      PLOT_ERROR() << "Cannot create a new document.";
+      return;
+        }
+  }
+  doc = GetDoc();
+  if (doc == nullptr) {
+    PLOT_ERROR() << "Cannot get document.";
+    return;
+  }
+
+  // Add a new layout
+  auto& config = doc->GetConfig();
+  Layer sinus_alpha(SinusProject(), LayoutType::kAlphaNumericLayout);
+  if (config.GetName().empty()) {
+    config.SetName(sinus_alpha.GetName());
+  }
+  if (config.GetDescription().empty()) {
+    config.SetDescription(sinus_alpha.GetDescription());
+  }
+  config.AddLayer(sinus_alpha);
+  LayerWindow* frame = GetFrame();
+  if (frame != nullptr && frame != alphanumeric_frame_ && splitter_ != nullptr) {
+    splitter_->ReplaceWindow(frame, alphanumeric_frame_);
+    frame->Hide();
+    alphanumeric_frame_->Show();
+  }
+  Redraw();
+  doc->Modify(false);
+}
+
+void MainFrame::OnDataGrid(wxCommandEvent& event) {
+  auto* doc = GetDoc();
+  auto* doc_manager = wxDocManager::GetDocumentManager();
+  if (doc_manager == nullptr || data_grid_frame_ == nullptr) {
+    return;
+  }
+  if (doc == nullptr) {
+    if (wxDocument* new_doc = doc_manager->CreateNewDocument();
+        new_doc == nullptr) {
+      PLOT_ERROR() << "Cannot create a new document.";
+      return;
+    }
+  }
+  doc = GetDoc();
+  if (doc == nullptr) {
+    PLOT_ERROR() << "Cannot get document.";
+    return;
+  }
+
+  // Add a new layout
+  auto& config = doc->GetConfig();
+  Layer sinus_grid(SinusProject(), LayoutType::kDataGridLayout);
+  if (config.GetName().empty()) {
+    config.SetName(sinus_grid.GetName());
+  }
+  if (config.GetDescription().empty()) {
+    config.SetDescription(sinus_grid.GetDescription());
+  }
+  config.AddLayer(sinus_grid);
+
+  LayerWindow* frame = GetFrame();
+  if (frame != nullptr && frame != data_grid_frame_ && splitter_ != nullptr) {
+    splitter_->ReplaceWindow(frame, data_grid_frame_);
+    frame->Hide();
+    data_grid_frame_->Show();
+  }
+  Redraw();
+  doc->Modify(false);
+
+}
+
 void MainFrame::OnUpdateEmptyProject(wxUpdateUIEvent& event) { // NOLINT(*-convert-member-functions-to-static)
-  auto* doc = GetDocument();
+  auto* doc = GetDoc();
   if (doc == nullptr) {
     event.Enable(true);
     return;
@@ -474,7 +591,7 @@ void MainFrame::OnUpdateEmptyProject(wxUpdateUIEvent& event) { // NOLINT(*-conve
 }
 
 void MainFrame::OnUpdateNoDocument(wxUpdateUIEvent& event) { // NOLINT(*-convert-member-functions-to-static)
-  if (const auto* doc = GetDocument();
+  if (const auto* doc = GetDoc();
       doc != nullptr) {
     event.Enable(true);
   } else {

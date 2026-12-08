@@ -75,6 +75,16 @@ void Project::AddSignal(const Signal& signal) {
   signals_.emplace_back(signal);
 }
 
+long Project::GetSignalByName(const std::string& name) const {
+  for (size_t index = 0; index < signals_.size(); ++index) {
+    const Signal& signal = signals_[index];
+    if (signal.GetName() == name) {
+      return static_cast<long>(index);
+    }
+  }
+  return -1;
+}
+
 long Project::GetSignalByName(const std::string &name,
                               const std::string& source) const {
   for (size_t index = 0; index < signals_.size(); ++index) {

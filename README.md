@@ -68,6 +68,32 @@ The current status is that the library is functional and can be used.
 
 The library is licensed under the MIT license.
 
+### ASAM Formula Expressions
+
+The formula module parses and evaluates an ASAM MCD-2 MC-style conversion
+expression against an input value `X`:
+
+```cpp
+const auto formula = plot::Formula::Parse("(X * 1.5) + offset");
+const double converted = formula.Evaluate(4.0);
+```
+
+The available variables/constants are `X` (case-insensitive), `PI`, `E`,
+`TRUE`, and `FALSE`. Expressions support floating-point arithmetic, comparisons,
+logical and bitwise operators, shifts, the conditional operator, and common
+math functions (`abs`, `acos`, `asin`, `atan`, `atan2`, `ceil`, `cos`, `cosh`,
+`exp`, `fabs`, `floor`, `fmod`, `log`, `log10`, `max`, `min`, `pow`, `sin`,
+`sinh`, `sqrt`, `tan`, and `tanh`; `round` and `trunc` are also available).
+Bitwise operators require finite integral operands in the signed 64-bit range;
+shift counts must be between 0 and 63. Parse errors and unsupported identifiers
+or functions throw `plot::FormulaError`.
+
+The parser uses modern C/ANSI-C operator precedence. Legacy ASAM formula
+versions that assign different meanings to operators are not supported. Flex
+and Bison (or their Windows `win_flex` and `win_bison` executables) are required
+at configure time; generated parser sources are kept in the build directory.
+Set `PLOT_BUILD_TEST=ON` to build and register the formula regression test.
+
 
 
 

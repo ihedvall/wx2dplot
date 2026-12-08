@@ -77,6 +77,9 @@ public:
   }
   [[nodiscard]] std::string GetEnum(int value) const;
 
+  void SetMaster(bool master) { master_ = master; }
+  [[nodiscard]] bool IsMaster() const { return master_; }
+
   void SetPrecision(int precision) { precision_ = precision; }
   [[nodiscard]] int GetPrecision() const { return precision_; }
 
@@ -123,6 +126,7 @@ public:
   std::string source_; ///< Source or device description
   PlotEnumList enum_list_;
 
+  bool master_ = false;
   mutable std::string master_name_;  ///< Look-up name of master signal
   mutable std::string master_source_; ///< Look-up source of master signal
 
@@ -137,10 +141,13 @@ public:
 
 template <typename T>
 T* Signal::GetUserObject() const {
+  if (!user_object_.has_value()) {
+    return nullptr;
+  }
   try {
      return std::any_cast<T*>(user_object_);
   } catch (std::exception&) {
-
+    // The any_cast failed. An error log might be OK here.
   }
   return nullptr;
 }

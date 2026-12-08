@@ -80,6 +80,8 @@ LegendDisplay::LegendDisplay(wxWindow *parent, wxWindowID id)
     this);
   y_zero_ctrl_->Bind(wxEVT_CHECKBOX, &LegendDisplay::OnYZero,
     this);
+  y_list_view_->Bind(wxEVT_LIST_ITEM_ACTIVATED, &LegendDisplay::OnYItemActivate,
+    this);
 }
 
 void LegendDisplay::SetProject(Project* project) {
@@ -156,6 +158,7 @@ void LegendDisplay::RedrawY() const {
 
     const long item = y_list_view_->InsertItem(line,
       wxString::FromUTF8(signal.GetName()), image_index);
+    y_list_view_->SetItemPtrData(item,wxPtrToUInt(&signal));
     const SignalValue value = signal.SignalValues().GetValueByMaster(x_value);
     if (!value.IsValid()) {
       y_list_view_->SetItem(item, 1, "*");
@@ -275,6 +278,24 @@ void LegendDisplay::OnYZero(wxCommandEvent& event) {
   project_->SetIncludeZeroY(checked);
   wxCommandEvent changed(PROJECT_CHANGED);
   project_->ProcessEventLocally(changed);
+}
+
+void LegendDisplay::OnYItemActivate(wxListEvent& event) {
+  long index = event.GetIndex();
+  wxUIntPtr data = y_list_view_->GetItemData(index);
+  if (data == 0) {
+    return;
+  }
+  auto* signal = static_cast<Signal*>(wxUIntToPtr(data));
+  if (signal == nullptr) {
+    return;
+  }
+  signal->SetActive(false);
+  if (project_ != nullptr) {
+    wxCommandEvent changed(PROJECT_CHANGED);
+    project_->ProcessEventLocally(changed);
+  }
+
 }
 
 void LegendDisplay::CreateColorList() {
