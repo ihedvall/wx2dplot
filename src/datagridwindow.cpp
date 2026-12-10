@@ -7,6 +7,8 @@
 
 #include <wx/sizer.h>
 
+#include "plot/layer.h"
+
 namespace plot {
 
 DataGridWindow::DataGridWindow(wxWindow *parent, wxWindowID id)
@@ -23,16 +25,16 @@ DataGridWindow::~DataGridWindow() {
   data_grid_display_ = nullptr;
 }
 
-void DataGridWindow::SetProject(Project* project) {
-  const auto* old_project = project_;
-  project_ = project;
-  if (project_ != nullptr && old_project != project_) {
-    project_->Bind(PROJECT_CHANGED, &DataGridWindow::OnProjectChanged,
+void DataGridWindow::SetLayer(Layer* layer) {
+  const Layer* old_layer = layer_;
+  layer_ = layer;
+  if (layer_ != nullptr && old_layer != layer_) {
+    layer_->Bind(PROJECT_CHANGED, &DataGridWindow::OnProjectChanged,
       this);
   }
 
   if (data_grid_display_ != nullptr) {
-    data_grid_display_->SetProject(project);
+    data_grid_display_->SetProject(layer_);
   }
 }
 

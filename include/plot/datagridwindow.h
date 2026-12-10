@@ -16,7 +16,7 @@ public:
   DataGridWindow() = delete;
   DataGridWindow(wxWindow *parent, wxWindowID id = wxID_ANY);
   ~DataGridWindow() override;
-  void SetProject(Project* project) override;
+  void SetLayer(Layer* layer) override;
   void Redraw() const override;
 protected:
   void OnProjectChanged(wxCommandEvent& event);

@@ -27,7 +27,7 @@ ProjectDialog::ProjectDialog(wxWindow* parent,
 
   auto* name_ctrl = new wxTextCtrl(this, wxID_ANY, name_,
     wxDefaultPosition,wxDefaultSize, 0,  wxTextValidator(
-      wxFILTER_ALPHANUMERIC | wxFILTER_SPACE | wxFILTER_EMPTY, &name_));
+      wxFILTER_ASCII | wxFILTER_EMPTY, &name_));
   name_ctrl->SetMinSize({20*10,-1});
 
   auto* desc_ctrl = new wxTextCtrl(this, wxID_ANY, description_,
@@ -83,11 +83,12 @@ bool ProjectDialog::Validate() {
   if (!wxDialog::Validate()) {
     return false;
   }
-
+  name_.Trim(true).Trim(false);
+  description_.Trim(true).Trim(false);
   const std::string name = name_.utf8_string();
   const std::string desc = description_.utf8_string();
-  const bool exist = invalid_names_.find(name) != invalid_names_.cend();
-  if (exist) {
+  if (const bool exist = invalid_names_.find(name) != invalid_names_.cend();
+      exist) {
     wxMessageBox("Invalid project name.\nMaybe duplicate.", "Error",
       wxOK | wxICON_ERROR);
     return false;

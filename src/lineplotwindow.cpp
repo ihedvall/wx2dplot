@@ -5,9 +5,11 @@
 
 #include "plot/lineplotwindow.h"
 
+#include <wx/sizer.h>
+
 #include <filesystem>
 
-#include <wx/sizer.h>
+#include "plot/layer.h"
 
 namespace plot {
 
@@ -60,25 +62,25 @@ LinePlotWindow::LinePlotWindow(wxWindow *parent, wxWindowID id)
 
 }
 
-void LinePlotWindow::SetProject(Project* project) {
-  const Project* old_project = project_;
-  project_ = project;
-  if (project_ != nullptr && old_project != project_) {
-    project_->Bind(PROJECT_CHANGED, &LinePlotWindow::OnProjectChanged,
+void LinePlotWindow::SetLayer(Layer* layer) {
+  const Layer* old_layer = layer_;
+  layer_ = layer;
+  if (layer_ != nullptr && old_layer != layer_) {
+    layer_->Bind(PROJECT_CHANGED, &LinePlotWindow::OnProjectChanged,
       this);
   }
 
   if (alphanumeric_display_ != nullptr) {
-    alphanumeric_display_->SetProject(project);
+    alphanumeric_display_->SetProject(layer_);
   }
   if (legend_display_ != nullptr) {
-    legend_display_->SetProject(project);
+    legend_display_->SetProject(layer_);
   }
   if (master_display_ != nullptr) {
-    master_display_->SetProject(project);
+    master_display_->SetProject(layer_);
   }
   if (lineplot_display_ != nullptr) {
-    lineplot_display_->SetProject(project);
+    lineplot_display_->SetProject(layer_);
   }
 
 }

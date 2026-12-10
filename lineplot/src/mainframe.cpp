@@ -250,7 +250,7 @@ void MainFrame::Redraw() {
   }
   LayerWindow* frame = GetFrame();
   if (frame != nullptr) {
-    frame->SetProject(&layers[0]);
+    frame->SetLayer(&layers.front());
     frame->Redraw();
   }
 }
@@ -283,13 +283,13 @@ void MainFrame::SetTitle(const wxString&) {
 void MainFrame::OnClose(wxCloseEvent &event) {
   timer_->Stop();
   if (lineplot_frame_ != nullptr) {
-    lineplot_frame_->SetProject(nullptr);
+    lineplot_frame_->SetLayer(nullptr);
   }
   if (alphanumeric_frame_ != nullptr) {
-    alphanumeric_frame_->SetProject(nullptr);
+    alphanumeric_frame_->SetLayer(nullptr);
   }
   if (data_grid_frame_ != nullptr) {
-    data_grid_frame_->SetProject(nullptr);
+    data_grid_frame_->SetLayer(nullptr);
   }
   // If the window is minimized. Do not save as last position
   if (!IsIconized()) {

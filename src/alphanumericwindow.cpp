@@ -7,6 +7,8 @@
 
 #include <wx/sizer.h>
 
+#include "plot/layer.h"
+
 namespace plot {
 AlphaNumericWindow::AlphaNumericWindow(wxWindow *parent, wxWindowID id)
     : LayerWindow( parent, id) {
@@ -22,19 +24,19 @@ AlphaNumericWindow::AlphaNumericWindow(wxWindow *parent, wxWindowID id)
   wxPanel::Layout();
 }
 
-void AlphaNumericWindow::SetProject(Project* project) {
-  const auto* old_project = project_;
-  project_ = project;
-  if (project_ != nullptr && old_project != project_) {
-    project_->Bind(PROJECT_CHANGED, &AlphaNumericWindow::OnProjectChanged,
+void AlphaNumericWindow::SetLayer(Layer* layer) {
+  const Layer* old_layer = layer_;
+  layer_ = layer;
+  if (layer_ != nullptr && old_layer != layer_) {
+    layer_->Bind(PROJECT_CHANGED, &AlphaNumericWindow::OnProjectChanged,
       this);
   }
 
   if (alphanumeric_display_ != nullptr) {
-    alphanumeric_display_->SetProject(project);
+    alphanumeric_display_->SetProject(layer_);
   }
   if (master_display_ != nullptr) {
-    master_display_->SetProject(project);
+    master_display_->SetProject(layer_);
   }
 }
 

@@ -256,11 +256,11 @@ std::string Configuration::CreateUniqueLayerName() const {
   std::string layer_name;
   for (size_t count = 1; count < 1000; ++count) {
     std::ostringstream temp;
-    temp << base_name << "_" << count;
+    temp << base_name << " " << count;
     layer_name = temp.str();
     const bool exist = std::ranges::any_of(layers_, [&] (const Layer& layer) ->bool {
       return layer.GetName() == layer_name; });
-    if (exist) {
+    if (!exist) {
       break;
     }
   }

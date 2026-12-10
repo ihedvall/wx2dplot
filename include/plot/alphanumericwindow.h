@@ -17,7 +17,7 @@ public:
   AlphaNumericWindow() = delete;
   AlphaNumericWindow(wxWindow *parent, wxWindowID id = wxID_ANY);
 
-  void SetProject(Project* project) override;
+  void SetLayer(Layer* layer) override;
   void Redraw() const override;
 protected:
   void OnProjectChanged(wxCommandEvent& event);
