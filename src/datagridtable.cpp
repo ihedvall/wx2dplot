@@ -33,6 +33,10 @@ void DataGridTable::SetProject(Project* project) {
 }
 
 void DataGridTable::CreateSignalList() {
+  sorted_list_.clear();
+  if (project_ == nullptr) {
+    return;
+  }
   const auto& signals = project_->GetSignals();
   std::deque<const Signal*> signal_list;
   std::deque<const Signal*> master_list;
@@ -45,7 +49,7 @@ void DataGridTable::CreateSignalList() {
   }
   // Make the sorted list with master and its signals followed by next
   // masters and its signals. At the end add signals without masters
-  sorted_list_.clear();
+
   for (const Signal* master : master_list) {
     if (master == nullptr) {
       continue;

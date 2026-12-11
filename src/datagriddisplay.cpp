@@ -24,6 +24,7 @@ DataGridDisplay::DataGridDisplay(wxWindow* parent, wxWindowID id)
   //SetCellHighlightPenWidth(0);
   //SetCellHighlightROPenWidth(0);
   //SetGridLineColour(GetDefaultCellBackgroundColour());
+  SetDefaultCellBackgroundColour(GetLabelBackgroundColour());
   SetLabelBackgroundColour(GetDefaultCellBackgroundColour());
   SetLabelTextColour(GetDefaultCellTextColour());
 
@@ -52,6 +53,7 @@ void DataGridDisplay::Redraw() {
   if (table_ == nullptr) {
     return;
   }
+  table_->CreateSignalList();
   BeginBatch();
   ClearGrid();
 

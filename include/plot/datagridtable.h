@@ -30,13 +30,10 @@ public:
   [[nodiscard]] wxString GetCornerLabelValue() const override;
   wxString GetRowLabelValue(int row) override;
   wxString GetColLabelValue(int col) override;
+  void CreateSignalList();
 private:
   Project* project_ = nullptr;
   std::deque<const Signal*> sorted_list_;
-
-
-  void CreateSignalList();
-
 };
 
 }  // namespace plot
