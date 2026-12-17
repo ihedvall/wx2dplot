@@ -160,9 +160,9 @@ void LegendDisplay::RedrawY() const {
       wxString::FromUTF8(signal.GetName()), image_index);
     y_list_view_->SetItemPtrData(item,wxPtrToUInt(&signal));
     const SignalValue value = signal.SignalValues().GetValueByMaster(x_value);
-    if (!value.IsValid()) {
+    if (!value.IsValid() || !value.IsNumber()) {
       y_list_view_->SetItem(item, 1, "*");
-    } else {
+    } else  {
       y_list_view_->SetItem(item, 1,
         wxString::FromDouble(value.GetValue<double>(), precision));
     }

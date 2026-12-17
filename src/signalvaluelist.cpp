@@ -4,6 +4,9 @@
  */
 
 #include "plot/signalvaluelist.h"
+namespace {
+  const plot::SignalValue empty_value;
+}
 
 namespace plot {
 
@@ -32,6 +35,10 @@ SignalValueList& SignalValueList::operator=(const SignalValueList& list) {
   max_ = list.max_;
   average_ = list.average_;
   return *this;
+}
+
+SignalValue SignalValueList::operator[](size_t index) const {
+  return GetValueByIndex(index);
 }
 
 void SignalValueList::SetUpdated(bool updated) {
@@ -93,7 +100,9 @@ SignalValue SignalValueList::GetLastValue() const {
   if (value_list_.empty()) {
     return {};
   }
-  return value_list_.back();
+  const SignalValue& last = value_list_.back();
+  last.SetUpdated(false);
+  return last;
 }
 
 SignalValue SignalValueList::GetValueByMaster(double master) const {
@@ -103,14 +112,27 @@ SignalValue SignalValueList::GetValueByMaster(double master) const {
     return {0.0,0.0, false};
   }
   const size_t index = itr->second;
-  return index < value_list_.size() ? value_list_[index] :
-    SignalValue(0.0,0.0, false);
+  if (index < value_list_.size() ) {
+    SignalValue value = value_list_[index];
+    if (enum_.IsActive()) {
+      enum_.ConvertValue(value, true);
+    }
+    return value;
+  }
+  return {};
 }
 
 SignalValue SignalValueList::GetValueByIndex(size_t index) const {
   std::lock_guard lock(value_mutex_);
-  return index < value_list_.size() ? value_list_[index] :
-    SignalValue(0.0,0.0, false);
+
+  if (index < value_list_.size() ) {
+    SignalValue value =  value_list_[index];
+    if (enum_.IsActive()) {
+      enum_.ConvertValue(value, true);
+    }
+    return value;
+  }
+  return {};
 }
 
 SignalValue SignalValueList::MasterMin() const {
@@ -135,7 +157,7 @@ SignalValue SignalValueList::MasterMax() const {
 
 void SignalValueList::SetSize(size_t size) {
   try {
-    value_list_.resize(size);
+    value_list_.resize(size, SignalValue(type_) );
   } catch (const std::exception& err) {
     PLOT_ERROR() << "Failed to allocate memory for signal value list: Size: "
                  << size << " bytes. Error" << err.what();
@@ -185,7 +207,7 @@ void SignalValueList::CalculateMinMaxAvg() const {
   }
   switch (type_) {
     case SignalValueType::kInt:
-    case SignalValueType::kUint:
+    case SignalValueType::kUInt:
     case SignalValueType::kFloat:
       // Min, Max and average can be calculated
       break;

@@ -6,16 +6,18 @@
 #include "plot/datagridtable.h"
 
 #include <iomanip>
+#include <locale>
+
 namespace {
 std::string ByteArrayToString(const std::vector<uint8_t>& value_v) {
   std::ostringstream temp;
-  temp << std::hex << std::uppercase << std::setfill('0') << std::setw(2);
-
+  temp.imbue(std::locale::classic());
   for (size_t index = 0; index < value_v.size(); ++index) {
     if (const bool space = index > 0 && index % 4 == 0; space) {
       temp << " ";
     }
-    temp << static_cast<int>(value_v[index]);
+    temp << std::hex << std::uppercase << std::setfill('0')
+         << std::setw(2) << static_cast<int>(value_v[index]);
   }
   return temp.str();
 }
@@ -130,7 +132,7 @@ wxString DataGridTable::GetValue(int row, int col) {
     case SignalValueType::kInt:
       return {std::to_wstring(value.GetValue<int64_t>())};
 
-    case SignalValueType::kUint:
+    case SignalValueType::kUInt:
       return {std::to_wstring(value.GetValue<uint64_t>())};
 
     case SignalValueType::kFloat: {

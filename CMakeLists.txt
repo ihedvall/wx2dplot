@@ -63,7 +63,9 @@ add_library(wx2dplot
         src/datagridtable.cpp
         include/plot/datagridtable.h
         src/datagridwindow.cpp
-        include/plot/datagridwindow.h)
+        include/plot/datagridwindow.h
+        src/enumconverter.cpp
+        include/plot/enumconverter.h)
 
 target_include_directories(wx2dplot PUBLIC
         $<INSTALL_INTERFACE:include>
@@ -76,5 +78,12 @@ target_link_libraries(wx2dplot PRIVATE
         wxWidgets::wxWidgets)
 
 if (PLOT_BUILD_TOOL)
+  include (script/utillib.cmake)
   add_subdirectory(lineplot)
+endif()
+
+if (PLOT_BUILD_TEST)
+  enable_testing()
+  include(script/googletest.cmake)
+  add_subdirectory(test)
 endif()

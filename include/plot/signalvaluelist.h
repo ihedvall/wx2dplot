@@ -12,6 +12,7 @@
 
 #include "plot/signalvalue.h"
 #include "plot/plotlogstream.h"
+#include <plot/enumconverter.h>
 
 namespace plot {
 
@@ -23,6 +24,8 @@ public:
   SignalValueList() = default;
   SignalValueList(const SignalValueList& list);
   SignalValueList& operator = (const SignalValueList& list);
+
+  SignalValue operator[](size_t index) const;
 
   void SetUpdated(bool updated = true);
   [[nodiscard]] bool IsUpdated() const;
@@ -36,6 +39,14 @@ public:
 
   SignalValue MasterMin() const;
   SignalValue MasterMax() const;
+
+  void SetEnum(EnumConverter enum_conv) {
+    enum_ = std::move(enum_conv);
+  }
+
+  [[nodiscard]] const EnumConverter& GetEnum() const {
+    return enum_;
+  }
 
   void SetSize(size_t size);
   [[nodiscard]] size_t GetSize() const;
@@ -73,11 +84,12 @@ private:
   mutable SignalValue min_;
   mutable SignalValue max_;
   mutable SignalValue average_;
-
+  EnumConverter enum_;
   mutable size_t current_size_ = 0;
 
   void CalculateMinMaxAvg() const;
   void CheckIfNeedCalculations() const;
+
 };
 
 template <typename T>

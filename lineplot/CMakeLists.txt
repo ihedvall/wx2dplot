@@ -8,7 +8,7 @@ project(LinePlot
 
 set(CMAKE_CXX_STANDARD 23)
 
-include (../script/utillib.cmake)
+
 
 
 add_executable(lineplot

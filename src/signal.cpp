@@ -5,8 +5,6 @@
 
 #include "plot/signal.h"
 
-#include <utility>
-
 namespace {
   bool GetNodeBoolean(const wxXmlNode& node) {
     const std::string value = node.GetNodeContent().utf8_string();
@@ -31,6 +29,19 @@ namespace {
 
 namespace plot {
 
+bool Signal::IsNumber() const {
+  switch (type_) {
+    case SignalValueType::kBoolean:
+    case SignalValueType::kInt:
+    case SignalValueType::kUInt:
+    case SignalValueType::kFloat:
+      return true;
+    default:
+      break;;
+  }
+  return false;
+}
+
 void Signal::SetType(SignalValueType type) {
   type_ = type;
   value_list_.SetType(type);
@@ -52,12 +63,8 @@ double Signal::GetMax() const {
   return max.IsValid() ? max.GetValue<double>() : 0.0;
 }
 
-std::string Signal::GetEnum(int value) const {
-  if (const auto& itr = enum_list_.find(value);
-      itr != enum_list_.cend()) {
-    return itr->second;
-      }
-  return {};
+void Signal::SetEnum(EnumConverter enum_conv) {
+  value_list_.SetEnum(std::move(enum_conv));
 }
 
 bool Signal::IsLatestUpdated() const {

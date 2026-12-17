@@ -5,7 +5,6 @@
 #pragma once
 
 #include <string>
-#include <map>
 #include <algorithm>
 #include <optional>
 #include <any>
@@ -16,9 +15,8 @@
 #include <plot/signalvalue.h>
 #include <plot/signalvaluelist.h>
 
-namespace plot {
 
-using PlotEnumList = std::map<int64_t, std::string>;
+namespace plot {
 
 class Signal {
 public:
@@ -33,6 +31,8 @@ public:
     if (name_ > signal.name_) return false;
     return source_ < signal.source_;
   }
+
+  [[nodiscard]] bool IsNumber() const;
 
   void SetSelected(bool selected) { selected_ = selected; }
   [[nodiscard]] bool IsSelected() const { return selected_; }
@@ -69,13 +69,6 @@ public:
   [[nodiscard]] const std::optional<double>& GetHighWarning() const {
     return warning_;
   }
-  void SetEnumList(PlotEnumList enum_list) {
-    enum_list_ = std::move(enum_list);
-  }
-  [[nodiscard]] const PlotEnumList& GetEnumList() const {
-    return enum_list_;
-  }
-  [[nodiscard]] std::string GetEnum(int value) const;
 
   void SetMaster(bool master) { master_ = master; }
   [[nodiscard]] bool IsMaster() const { return master_; }
@@ -98,6 +91,11 @@ public:
     return master_source_;
   }
 
+  void SetEnum(EnumConverter enum_conv);
+  const EnumConverter& GetEnum() const {
+    return value_list_.GetEnum();
+  }
+
   template <typename T>
   void SetUserObject(T* user_object) { user_object_ = user_object; }
 
@@ -116,7 +114,7 @@ public:
 
  private:
   bool selected_ = false; ///< Selected means that it can be used in the display
-  bool active_ = true; ///< Show means that it shall be displayed
+  bool active_ = false; ///< Show means that it shall be displayed or data shown
 
   SignalValueType type_ = SignalValueType::kUndefined;
 
@@ -124,7 +122,6 @@ public:
   std::string description_;
   std::string unit_;
   std::string source_; ///< Source or device description
-  PlotEnumList enum_list_;
 
   bool master_ = false;
   mutable std::string master_name_;  ///< Look-up name of master signal
@@ -132,10 +129,11 @@ public:
 
   double min_ = 0.0; ///< Normally the min range on Y-axis
   double max_ = 0.0;
-  std::optional<double> warning_ = 0.0; ///< (High) warning limit
+  std::optional<double> warning_; ///< (High) warning limit
   int precision_ = -1; ///< Number of decimals to show
   std::any user_object_;
   SignalValueList value_list_;
+
 
 };
 

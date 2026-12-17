@@ -88,7 +88,9 @@ void LinePlotDisplay::Redraw() {
       plot->SetName(wxString::FromUTF8(signal->GetName()));
       std::vector<double> y_values;
       std::vector<double> x_values;
-      signal->SignalValues().GetValueList(y_values, x_values);
+      if (signal->IsNumber()) {
+        signal->SignalValues().GetValueList(y_values, x_values);
+      }
       plot->SetPen(scheme.GetLinePen(signal_index));
       plot->SetData(x_values, y_values);
 
